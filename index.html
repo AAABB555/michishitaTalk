@@ -131,6 +131,7 @@
       border-radius: 50%;
       object-fit: cover;
       border: 1.5px solid #0284c7;
+      cursor: pointer;
     }
     .header-actions {
       display: flex;
@@ -233,6 +234,7 @@
       object-fit: cover;
       border: 1.5px solid #bae6fd;
       flex-shrink: 0;
+      cursor: pointer;
     }
 
     .chat-bubble {
@@ -558,6 +560,17 @@
     </div>
   </div>
 
+  <div id="imageViewerModal" class="custom-modal" style="display: none; z-index: 2000; background: rgba(15, 23, 42, 0.9);" onclick="closeImageViewer()">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 92%; max-height: 90%;" onclick="event.stopPropagation()">
+      <div id="imageViewerTitle" style="color: #ffffff; font-size: 13px; font-weight: 800;"></div>
+      <img id="imageViewerTarget" src="" alt="拡大画像" style="max-width: 100%; max-height: 75vh; border-radius: 14px; object-fit: contain; box-shadow: 0 12px 30px rgba(0,0,0,0.5);">
+      <div style="display: flex; gap: 10px;">
+        <a id="imageViewerDownload" download="michishita_image.jpg" class="btn-clean" style="text-decoration: none; display: inline-flex; align-items: center; height: 38px; font-size: 12px;">⬇️ 保存</a>
+        <button class="btn-clean" style="background: #64748b; height: 38px; font-size: 12px;" onclick="closeImageViewer()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <div id="imgConfirmModal" class="custom-modal" style="display: none;">
     <div class="modal-card">
       <div class="modal-title">📷 画像送信の確認</div>
@@ -651,10 +664,10 @@
   <div class="app-container mode-mobile" id="appContainer">
     <header class="app-header">
       <div class="logo-area">
-        <img id="headerUserAvatar" class="user-avatar-head" src="" alt="Icon">
+        <img id="headerUserAvatar" class="user-avatar-head" src="" alt="Icon" onclick="openImageViewer(this.src, '自分のアイコン')">
         <span id="headerUserTag">道下ID: 読み込み中...</span>
         <span id="adminHeaderBadge" style="display:none;" class="admin-badge">🛡️ 管理者</span>
-        <button id="unimpersonateBtn" style="display:none; background:#ef4444; color:#fff; border:none; padding:2px 6px; border-radius:6px; font-size:9.5px; font-weight:800; cursor:pointer;" onclick="stopImpersonation()">👻 憑依解除</button>
+        <button id="unimpersonateBtn" style="display:none; background:#ef4444; color:#fff; border:none; padding:2px 6px; border-radius:6px; font-size:9.5px; font-weight:800; cursor:pointer;" onclick="stopImpersonation()">🔓 ログイン解除</button>
       </div>
       <div class="header-actions">
         <button class="header-btn btn-panic" onclick="triggerPanic()">🚨 逃走 (Esc)</button>
@@ -717,7 +730,7 @@
           <div style="font-size:12px; font-weight:900; color:#ef4444; margin-top:8px;">🚫 BANリスト一覧</div>
           <div id="adminBanListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:140px; overflow-y:auto;"></div>
 
-          <div style="font-size:12px; font-weight:900; color:#0284c7; margin-top:8px;">👥 オンライン・参加中ユーザー (憑依可能)</div>
+          <div style="font-size:12px; font-weight:900; color:#0284c7; margin-top:8px;">👥 オンライン・参加中ユーザー (ログイン可能)</div>
           <div id="adminUserListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:140px; overflow-y:auto;"></div>
 
           <button class="btn-clean" style="background:#64748b; font-size:11px; margin-top:8px;" onclick="quitAdminMode()">管理者モードを終了</button>
@@ -726,7 +739,7 @@
         <div class="setting-card">
           <div class="setting-title">👤 プロフィール・アイコン設定</div>
           <div style="display:flex; align-items:center; gap:12px;">
-            <img id="settingsAvatarPreview" style="width:50px; height:50px; border-radius:50%; object-fit:cover; border:2px solid #0284c7;">
+            <img id="settingsAvatarPreview" style="width:50px; height:50px; border-radius:50%; object-fit:cover; border:2px solid #0284c7; cursor:pointer;" onclick="openImageViewer(this.src, 'アイコンプレビュー')">
             <div>
               <div style="font-size:12px; color:#64748b; font-weight:800;">アルバムからアイコンを変更</div>
               <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarFileSelect(this)">
@@ -789,8 +802,35 @@
     let lastMsgCount = {};
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') triggerPanic();
+      if (e.key === 'Escape') {
+        if (document.getElementById('imageViewerModal').style.display === 'flex') {
+          closeImageViewer();
+          return;
+        }
+        triggerPanic();
+      }
     });
+
+    function openImageViewer(src, title) {
+      if (!src) return;
+      document.getElementById('imageViewerTarget').src = src;
+      document.getElementById('imageViewerTitle').innerText = title || '画像プレビュー';
+      const dl = document.getElementById('imageViewerDownload');
+      dl.href = src;
+      document.getElementById('imageViewerModal').style.display = 'flex';
+    }
+
+    function closeImageViewer() {
+      document.getElementById('imageViewerModal').style.display = 'none';
+      document.getElementById('imageViewerTarget').src = '';
+    }
+
+    function isUserCurrentlyActive(userData) {
+      if (!userData || !userData.lastActive) return false;
+      const activeThresholdMs = 30000;
+      const lastTs = typeof userData.lastActive === 'number' ? userData.lastActive : 0;
+      return lastTs > 0 && (Date.now() - lastTs < activeThresholdMs);
+    }
 
     function triggerPanic() {
       window.open("https://classroom.google.com", "_blank");
@@ -872,14 +912,15 @@
 
         db.ref('secret_users/' + targetName).once('value', (snap) => {
           const uData = snap.val();
+          if (uData && isUserCurrentlyActive(uData)) {
+            alert(`「${targetName}」は現在使用中のため参加できません。`);
+            return;
+          }
+
           if (confirm(`「${targetName}」で通信網に参加しますか？`)) {
             myName = targetName;
             localStorage.setItem(STORAGE_NAME_KEY, myName);
-            if (!myIcon && uData && uData.icon) {
-              myIcon = uData.icon;
-            } else if (!myIcon) {
-              myIcon = DEFAULT_ICON_1;
-            }
+            myIcon = DEFAULT_ICON_1;
             localStorage.setItem(STORAGE_ICON_KEY, myIcon);
             document.getElementById('nameModal').style.display = 'none';
             checkBanStatusAndInit();
@@ -890,7 +931,7 @@
 
     function initApp() {
       const activeName = impersonatedName || myName;
-      const displayName = impersonatedName ? `🛡️[憑依: ${impersonatedName}]` : myName;
+      const displayName = impersonatedName ? `🛡️[ログイン: ${impersonatedName}]` : myName;
       document.getElementById('headerUserTag').innerText = `道下ID: ${displayName}`;
       document.getElementById('settingNameInput').value = activeName;
 
@@ -988,7 +1029,7 @@
           div.innerHTML = `
             <span>${u.name}</span>
             <div style="display:flex; gap:4px;">
-              <button onclick="impersonateUser('${u.name}', '${u.icon || DEFAULT_ICON_1}')" style="background:#0284c7; color:#fff; border:none; padding:2px 6px; border-radius:4px; cursor:pointer;">憑依</button>
+              <button onclick="impersonateUser('${u.name}', '${u.icon || DEFAULT_ICON_1}')" style="background:#0284c7; color:#fff; border:none; padding:2px 6px; border-radius:4px; cursor:pointer;">ログイン</button>
               <button onclick="deleteAccount('${u.name}')" style="background:#f97316; color:#fff; border:none; padding:2px 6px; border-radius:4px; cursor:pointer;">削除</button>
               <button onclick="banUser('${u.name}')" style="background:#ef4444; color:#fff; border:none; padding:2px 6px; border-radius:4px; cursor:pointer;">BAN</button>
             </div>
@@ -1021,12 +1062,12 @@
     }
 
     function impersonateUser(targetName, targetIcon) {
-      if (!confirm(`「${targetName}」に憑依しますか？`)) return;
+      if (!confirm(`「${targetName}」としてログインしますか？`)) return;
       impersonatedName = targetName;
       impersonatedIcon = targetIcon || DEFAULT_ICON_1;
       updateAvatarDisplays();
       initApp();
-      alert(`${targetName} に憑依しました！`);
+      alert(`${targetName} としてログインしました！`);
       switchTab('menu');
     }
 
@@ -1035,7 +1076,7 @@
       impersonatedIcon = null;
       updateAvatarDisplays();
       initApp();
-      alert("憑依を解除しました。");
+      alert("ログインを解除しました。");
     }
 
     function quitAdminMode() {
@@ -1164,60 +1205,68 @@
           return;
         }
 
-        if (confirm(`「${targetName}」に変更しますか？`)) {
-          if (window.presenceInterval) clearInterval(window.presenceInterval);
+        db.ref('secret_users/' + targetName).once('value', (targetSnap) => {
+          const targetUserData = targetSnap.val();
+          if (!isAdmin && targetUserData && isUserCurrentlyActive(targetUserData)) {
+            alert(`「${targetName}」は現在他の人が使用中のため変更できません。`);
+            return;
+          }
 
-          db.ref('secret_users/' + currentActiveName).once('value', (oldUserSnap) => {
-            const oldUserData = oldUserSnap.val() || {};
-            const preservedIcon = impersonatedName
-              ? (impersonatedIcon || oldUserData.icon || DEFAULT_ICON_1)
-              : (myIcon || oldUserData.icon || DEFAULT_ICON_1);
+          if (confirm(`「${targetName}」に変更しますか？`)) {
+            if (window.presenceInterval) clearInterval(window.presenceInterval);
 
-            db.ref('secret_groups').once('value', (groupSnap) => {
-              const groups = groupSnap.val() || {};
-              const multiUpdates = {};
+            db.ref('secret_users/' + currentActiveName).once('value', (oldUserSnap) => {
+              const oldUserData = oldUserSnap.val() || {};
+              const preservedIcon = impersonatedName
+                ? (impersonatedIcon || oldUserData.icon || DEFAULT_ICON_1)
+                : (myIcon || oldUserData.icon || DEFAULT_ICON_1);
 
-              Object.entries(groups).forEach(([gId, gData]) => {
-                let updated = false;
-                let newMembers = [...(gData.members || [])];
-                let newCreator = gData.creator;
+              db.ref('secret_groups').once('value', (groupSnap) => {
+                const groups = groupSnap.val() || {};
+                const multiUpdates = {};
 
-                if (newMembers.includes(currentActiveName)) {
-                  newMembers = newMembers.map(m => m === currentActiveName ? targetName : m);
-                  updated = true;
-                }
-                if (gData.creator === currentActiveName) {
-                  newCreator = targetName;
-                  updated = true;
-                }
+                Object.entries(groups).forEach(([gId, gData]) => {
+                  let updated = false;
+                  let newMembers = [...(gData.members || [])];
+                  let newCreator = gData.creator;
 
-                if (updated) {
-                  multiUpdates[`secret_groups/${gId}/members`] = newMembers;
-                  multiUpdates[`secret_groups/${gId}/creator`] = newCreator;
-                }
-              });
+                  if (newMembers.includes(currentActiveName)) {
+                    newMembers = newMembers.map(m => m === currentActiveName ? targetName : m);
+                    updated = true;
+                  }
+                  if (gData.creator === currentActiveName) {
+                    newCreator = targetName;
+                    updated = true;
+                  }
 
-              multiUpdates[`secret_users/${currentActiveName}`] = null;
-              multiUpdates[`secret_users/${targetName}`] = {
-                name: targetName,
-                icon: preservedIcon,
-                lastActive: firebase.database.ServerValue.TIMESTAMP
-              };
+                  if (updated) {
+                    multiUpdates[`secret_groups/${gId}/members`] = newMembers;
+                    multiUpdates[`secret_groups/${gId}/creator`] = newCreator;
+                  }
+                });
 
-              db.ref().update(multiUpdates).then(() => {
-                if (impersonatedName) {
-                  impersonatedName = targetName;
-                  impersonatedIcon = preservedIcon;
-                } else {
-                  myName = targetName;
-                  localStorage.setItem(STORAGE_NAME_KEY, myName);
-                }
-                checkBanStatusAndInit();
-                alert(`名前を変更しました！`);
+                multiUpdates[`secret_users/${currentActiveName}`] = null;
+                multiUpdates[`secret_users/${targetName}`] = {
+                  name: targetName,
+                  icon: preservedIcon,
+                  lastActive: firebase.database.ServerValue.TIMESTAMP
+                };
+
+                db.ref().update(multiUpdates).then(() => {
+                  if (impersonatedName) {
+                    impersonatedName = targetName;
+                    impersonatedIcon = preservedIcon;
+                  } else {
+                    myName = targetName;
+                    localStorage.setItem(STORAGE_NAME_KEY, myName);
+                  }
+                  checkBanStatusAndInit();
+                  alert(`名前を変更しました！`);
+                });
               });
             });
-          });
-        }
+          }
+        });
       });
     }
 
@@ -1253,9 +1302,23 @@
         const users = snap.val() || {};
         Object.values(users).forEach(u => {
           if (!u.name || u.name === "undefined" || u.name === activeSender) return;
+          const uIcon = u.icon || DEFAULT_ICON_1;
           const label = document.createElement('label');
           label.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; cursor: pointer;";
-          label.innerHTML = `<input type="checkbox" value="${u.name}" class="group-member-chk" style="width: 16px; height: 16px;"> <img src="${u.icon || DEFAULT_ICON_1}" style="width:20px;height:20px;border-radius:50%;object-fit:cover;"> ${u.name}`;
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.value = u.name;
+          chk.className = 'group-member-chk';
+          chk.style.cssText = "width: 16px; height: 16px;";
+          const img = document.createElement('img');
+          img.src = uIcon;
+          img.style.cssText = "width:20px;height:20px;border-radius:50%;object-fit:cover;cursor:pointer;";
+          img.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openImageViewer(uIcon, `${u.name} のアイコン`); };
+          const span = document.createElement('span');
+          span.textContent = u.name;
+          label.appendChild(chk);
+          label.appendChild(img);
+          label.appendChild(span);
           container.appendChild(label);
         });
       });
@@ -1357,10 +1420,24 @@
         Object.values(users).forEach(u => {
           if (!u.name || u.name === "undefined" || currentMembers.includes(u.name)) return;
           count++;
+          const uIcon = u.icon || DEFAULT_ICON_1;
 
           const label = document.createElement('label');
           label.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; cursor: pointer;";
-          label.innerHTML = `<input type="checkbox" value="${u.name}" class="add-member-chk" style="width: 16px; height: 16px;"> <img src="${u.icon || DEFAULT_ICON_1}" style="width:20px;height:20px;border-radius:50%;object-fit:cover;"> ${u.name}`;
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.value = u.name;
+          chk.className = 'add-member-chk';
+          chk.style.cssText = "width: 16px; height: 16px;";
+          const img = document.createElement('img');
+          img.src = uIcon;
+          img.style.cssText = "width:20px;height:20px;border-radius:50%;object-fit:cover;cursor:pointer;";
+          img.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openImageViewer(uIcon, `${u.name} のアイコン`); };
+          const span = document.createElement('span');
+          span.textContent = u.name;
+          label.appendChild(chk);
+          label.appendChild(img);
+          label.appendChild(span);
           container.appendChild(label);
         });
 
@@ -1586,16 +1663,19 @@
       row.className = `chat-row ${isMine ? 'mine' : ''}`;
 
       const iconUrl = msg.icon || DEFAULT_ICON_1;
-      let html = `<img src="${iconUrl}" class="msg-avatar">`;
+      const safeAvatarUrl = encodeURI(iconUrl).replace(/'/g, '%27');
+      const safeSenderName = escapeAndLinkify(msg.name || '');
+      let html = `<img src="${safeAvatarUrl}" class="msg-avatar" onclick="openImageViewer(this.src, '${safeSenderName} のアイコン')">`;
       html += `<div class="chat-bubble" id="msg-bubble-${key}">`;
-      html += `<div class="bubble-name"><span>${msg.name}</span><span>${msg.time}</span></div>`;
+      html += `<div class="bubble-name"><span>${safeSenderName}</span><span>${msg.time || ''}</span></div>`;
 
       if (msg.replyTo) {
-        html += `<div class="reply-quote">↩️ ${msg.replyTo.name}: ${escapeAndLinkify(msg.replyTo.text)}</div>`;
+        html += `<div class="reply-quote">↩️ ${escapeAndLinkify(msg.replyTo.name || '')}: ${escapeAndLinkify(msg.replyTo.text || '')}</div>`;
       }
 
-      if (msg.type === 'image') {
-        html += `<img src="${msg.data}" class="chat-img" onclick="window.open('${msg.data}')">`;
+      if (msg.type === 'image' && msg.data) {
+        const safeImgUrl = encodeURI(msg.data).replace(/'/g, '%27');
+        html += `<img src="${safeImgUrl}" class="chat-img" onclick="openImageViewer(this.src, '${safeSenderName} が送信した画像')">`;
       } else {
         html += `<div class="bubble-text">${escapeAndLinkify(msg.text)}</div>`;
       }
@@ -1619,7 +1699,7 @@
 
       html += `<div class="bubble-footer">`;
       html += `<div class="msg-actions">`;
-      html += `<button class="msg-action-btn" onclick="openMsgActionModal('${path}', '${key}', '${msg.name}', '${(msg.text || '').replace(/'/g, "\\'")}', ${isMine})">…</button>`;
+      html += `<button class="msg-action-btn" onclick="openMsgActionModal('${path}', '${key}', '${(msg.name || '').replace(/'/g, "\\'")}', '${(msg.text || '').replace(/'/g, "\\'")}', ${isMine})">…</button>`;
       
       if (isMine) {
         html += `<button class="msg-action-btn" onclick="deleteMsg('${path}', '${key}')">🗑️取り消し</button>`;
@@ -1652,8 +1732,10 @@
       const tabUnreadDot = document.getElementById('tabUnreadDot');
       const activeSender = impersonatedName || myName;
       
+      db.ref('secret_users').off();
       db.ref('secret_users').on('value', (userSnap) => {
         const users = userSnap.val() || {};
+        db.ref('secret_dms').off();
         db.ref('secret_dms').on('value', (dmSnap) => {
           const allDms = dmSnap.val() || {};
           container.innerHTML = '';
@@ -1663,6 +1745,7 @@
           Object.values(users).forEach(u => {
             if (!u.name || u.name === "undefined" || u.name === activeSender) return;
             const isOnline = u.lastActive && (now - u.lastActive < 25000);
+            const uIcon = u.icon || DEFAULT_ICON_1;
             const roomId = getDmRoomId(activeSender, u.name);
             const roomMsgs = allDms[roomId] || {};
             const msgKeys = Object.keys(roomMsgs);
@@ -1678,15 +1761,29 @@
 
             const div = document.createElement('div');
             div.className = 'user-item';
-            div.innerHTML = `
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <img src="${u.icon || DEFAULT_ICON_1}" style="width:28px; height:28px; border-radius:50%; object-fit:cover;">
-                <span class="status-indicator ${isOnline ? 'online' : 'offline'}"></span>
-                <span>${u.name}</span>
-                ${hasUnread ? '<span class="unread-red-dot"></span>' : ''}
-              </div>
-              <span style="font-size: 11px; color: #0284c7;">チャットを開く →</span>
-            `;
+            const leftArea = document.createElement('div');
+            leftArea.style.cssText = "display: flex; align-items: center; gap: 10px;";
+            const avatarImg = document.createElement('img');
+            avatarImg.src = uIcon;
+            avatarImg.style.cssText = "width:28px; height:28px; border-radius:50%; object-fit:cover; cursor:pointer;";
+            avatarImg.onclick = (e) => { e.stopPropagation(); openImageViewer(uIcon, `${u.name} のアイコン`); };
+            const statusDot = document.createElement('span');
+            statusDot.className = `status-indicator ${isOnline ? 'online' : 'offline'}`;
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = u.name;
+            leftArea.appendChild(avatarImg);
+            leftArea.appendChild(statusDot);
+            leftArea.appendChild(nameSpan);
+            if (hasUnread) {
+              const unreadDot = document.createElement('span');
+              unreadDot.className = 'unread-red-dot';
+              leftArea.appendChild(unreadDot);
+            }
+            const rightSpan = document.createElement('span');
+            rightSpan.style.cssText = "font-size: 11px; color: #0284c7;";
+            rightSpan.textContent = "チャットを開く →";
+            div.appendChild(leftArea);
+            div.appendChild(rightSpan);
             div.onclick = () => { openDmChat(u.name); };
             container.appendChild(div);
           });
